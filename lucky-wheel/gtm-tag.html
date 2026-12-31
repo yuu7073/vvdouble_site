@@ -1,8 +1,9 @@
 <script>
-/* VV DOUBLE 幸運轉盤 測試版：網址加 ?vvwheel=test 才會出現，不會發券 */
+/* VV DOUBLE 幸運轉盤 測試版：網址加 ?vvwheel=test 才會出現，不會發券。
+   每個瀏覽器只能轉一次；要重新測試，網址改成 ?vvwheel=reset 就會清掉紀錄 */
 (function(){
-  /* 測試開關：網址沒有 vvwheel=test 就什麼都不做 */
-  if(!/[?&]vvwheel=test(&|#|$)/.test(location.search)||document.getElementById('vvp-wheel'))return;
+  /* 測試開關：網址沒有 vvwheel=test 或 vvwheel=reset 就什麼都不做 */
+  if(!/[?&]vvwheel=(test|reset)(&|$)/.test(location.search)||document.getElementById('vvp-wheel'))return;
   var B='https://raw.githubusercontent.com/yuu7073/vvdouble_site/main/lucky-wheel/';
   var CSS='.vvp-wheel,.vvp-wheel *{box-sizing:border-box}'+
 '.vvp-wheel{--t:url('+B+'text.webp);--u:min(.23vw,.142vh,1.08px);position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(20,8,8,.66);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;line-height:1.5;letter-spacing:0}'+
@@ -16,11 +17,12 @@
 '.vvp-wheel-w img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;margin:0;pointer-events:none}'+
 '.vvp-wheel-w .vvp-wheel-disc{will-change:transform}'+
 '.vvp-wheel-go{position:absolute;left:37%;top:32.9%;width:26.45%;height:31.35%;padding:0;margin:0;border:0;border-radius:45%;background:transparent url('+B+'start.webp) center/100% 100% no-repeat;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
-'.vvp-wheel-go:focus-visible,.vvp-wheel-x:focus-visible,.vvp-wheel-b:focus-visible,.vvp-wheel-r:focus-visible{outline:2px solid #fff;outline-offset:2px}'+
+'.vvp-wheel-go:focus-visible,.vvp-wheel-x:focus-visible,.vvp-wheel-b:focus-visible{outline:2px solid #fff;outline-offset:2px}'+
 '.vvp-wheel-f{height:calc(var(--u)*138);margin-top:calc(var(--u)*2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:calc(var(--u)*13)}'+
 '.vvp-wheel-f p{margin:0;line-height:1;color:#fff}'+
 '.vvp-wheel-b{margin:calc(var(--u)*5) 0 0;height:calc(var(--u)*44);padding:0 calc(var(--u)*30);border:0;border-radius:999px;background:#fff8dc;color:#b22222;font-size:calc(var(--u)*16);font-weight:700;line-height:1;font-family:inherit;cursor:pointer}'+
-'.vvp-wheel-r{margin:calc(var(--u)*5) 0 0 calc(var(--u)*6);height:calc(var(--u)*44);padding:0 calc(var(--u)*12);border:0;background:transparent;color:#fff;font-size:calc(var(--u)*13);font-family:inherit;cursor:pointer}'+
+'.vvp-wheel-r{display:inline-block;margin:calc(var(--u)*5) 0 0 calc(var(--u)*14);color:#fff}'+
+'.vvp-wheel-go[disabled]{cursor:default;filter:saturate(.45) brightness(.8)}'+
 '.vvp-wheel-s{display:inline-block;height:1.5em;vertical-align:middle;background:currentColor;-webkit-mask-image:var(--t);mask-image:var(--t);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:23.562em auto;mask-size:23.562em auto}'+
 '.vvp-wheel-tab{position:fixed;left:14px;bottom:90px;width:68px;height:68px;padding:0;border:0;border-radius:50%;background:transparent;z-index:2147482000;display:none;cursor:pointer;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}'+
 '.vvp-wheel-tab.vvp-wheel-open{display:block}'+
@@ -37,8 +39,14 @@
     {id:'c100',n:'nNone',name:'現折 $100',note:'無門檻',p:18}
   ];
   /* 文字圖：Yu Gothic UI Bold 和 Futura Bold Italic，跟設計稿同字體。[第幾列, 寬度] */
-  var T={"title":[0,11.812],"won":[1,4.531],"spinning":[2,3.344],"off15":[3,5.125],"c50":[4,5.0],"gaga":[5,11.094],"ship":[6,3.406],"c200":[7,11.125],"c100":[8,5.781],"nNone":[9,3.406],"nGaga":[10,10.594],"nShip":[11,18.625],"n200":[12,10.688],"claim":[13,5.844],"again":[14,9.969],"test":[15,9.406],"date":[16,23.562],"f1":[17,17.656],"f2":[18,21.656],"f3":[19,20.031]};
+  var T={"title":[0,11.812],"won":[1,4.531],"spinning":[2,3.344],"off15":[3,5.125],"c50":[4,5.0],"gaga":[5,11.094],"ship":[6,3.406],"c200":[7,11.125],"c100":[8,5.781],"nNone":[9,3.406],"nGaga":[10,10.594],"nShip":[11,18.625],"n200":[12,10.688],"claim":[13,5.844],"test":[15,9.406],"date":[16,23.562],"f1":[17,17.656],"f2":[18,21.656],"f3":[19,20.031],"once":[20,6.719]};
   var deg=0,busy=false,last=null;
+  /* 每人限轉一次：按下 START 當下就把結果記在瀏覽器，轉到一半關掉或重新整理也不能重抽 */
+  var KEY='vv_wheel_test_prize',mem='';
+  function find(id){for(var k=0;k<PRIZES.length;k++)if(PRIZES[k].id===id)return PRIZES[k];return null;}
+  function saved(){var v=mem;try{v=localStorage.getItem(KEY)||mem;}catch(e){}return find(v);}
+  function save(id){mem=id;try{localStorage.setItem(KEY,id);}catch(e){}}
+  if(/[?&]vvwheel=reset(&|$)/.test(location.search)){try{localStorage.removeItem(KEY);}catch(e){}}
   function ga(name,prize){window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:name,wheel_prize:prize||'',wheel_mode:'test'});}
   function el(tag,cls,parent,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;if(tag==='button')n.type='button';if(parent)parent.appendChild(n);return n;}
   function txt(key,size,parent,label){var n=el('span','vvp-wheel-s',parent),y='0 '+(-1.5*T[key][0])+'em';n.style.fontSize='calc(var(--u)*'+size+')';n.style.width=T[key][1]+'em';n.style.webkitMaskPosition=y;n.style.maskPosition=y;if(label){n.setAttribute('role','img');n.setAttribute('aria-label',label);}return n;}
@@ -65,31 +73,35 @@
   function close(){root.className='vvp-wheel';tab.className='vvp-wheel-tab vvp-wheel-open';}
   function pick(){var r=Math.random()*100,i=0;while(i<PRIZES.length-1&&r>=PRIZES[i].p){r-=PRIZES[i].p;i++;}return i;}
   function result(p){
-    busy=false;go.style.cursor='pointer';foot.textContent='';
+    busy=false;foot.textContent='';
     line('won',13,foot,'恭喜抽中');line(p.id,25,foot,p.name);line(p.n,12,foot,p.note);
     var row=el('div','',foot);
     var b=el('button','vvp-wheel-b',row);txt('claim',15,b,'領取優惠券');
     b.addEventListener('click',function(){ga('vv_wheel_claim',p.id);b.textContent='';txt('test',14,b,'測試版，不會發券');});
-    var r=el('button','vvp-wheel-r',row);txt('again',12,r,'再轉一次（測試用）');r.addEventListener('click',spin);
-    ga('vv_wheel_result',p.id);
+    txt('once',12,el('span','vvp-wheel-r',row),'每人限轉一次');
   }
+  function lock(){go.disabled=true;}
+  function angle(i,at){var k,s=-PRIZES[0].p*1.8;for(k=0;k<i;k++)s+=PRIZES[k].p*3.6;return s+PRIZES[i].p*3.6*at;}
+  /* 已經轉過：直接顯示當時抽到的獎項 */
+  function replay(p){lock();disc.style.transition='none';disc.style.transform='rotate('+(-angle(PRIZES.indexOf(p),.5))+'deg)';root.setAttribute('data-prize',p.id);result(p);}
   function spin(){
-    if(busy)return;busy=true;go.style.cursor='default';
+    if(busy)return;var had=saved();if(had){replay(had);return;}
+    busy=true;lock();
     foot.textContent='';line('spinning',22,foot,'轉動中');
-    var i=pick(),k,start=-PRIZES[0].p*1.8;
-    for(k=0;k<i;k++)start+=PRIZES[k].p*3.6;
-    var a=start+PRIZES[i].p*3.6*(.15+Math.random()*.7);
+    var i=pick(),a=angle(i,.15+Math.random()*.7);save(PRIZES[i].id);
     var calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     var next=Math.ceil(deg/360)*360+(calm?360:2160)-a,ms=calm?10:4800;
     disc.style.transition='transform '+ms+'ms cubic-bezier(.12,.72,.12,1)';
     disc.style.transform='rotate('+next+'deg)';deg=next;last=PRIZES[i];
     root.setAttribute('data-prize',last.id);root.setAttribute('data-deg',next);
     ga('vv_wheel_spin');
-    setTimeout(function(){result(last);},ms+150);
+    setTimeout(function(){result(last);ga('vv_wheel_result',last.id);},ms+150);
   }
   go.addEventListener('click',spin);x.addEventListener('click',close);tab.addEventListener('click',open);
   root.addEventListener('click',function(e){if(e.target===root)close();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&root.className.indexOf('open')>0)close();});
-  document.body.appendChild(root);document.body.appendChild(tab);idle();open();
+  document.body.appendChild(root);document.body.appendChild(tab);
+  /* 轉過的人不再自動跳出，只留左下角小轉盤 */
+  var before=saved();if(before){replay(before);close();}else{idle();open();}
 })();
 </script>
