@@ -1,8 +1,9 @@
+<script>
 /* VV DOUBLE 幸運轉盤 測試版：網址加 ?vvwheel=test 才會出現，不會發券 */
 (function(){
   /* 測試開關：網址沒有 vvwheel=test 就什麼都不做 */
   if(!/[?&]vvwheel=test(&|#|$)/.test(location.search)||document.getElementById('vvp-wheel'))return;
-  var B='https://yuu7073.github.io/vvdouble_site/lucky-wheel/';
+  var B='https://raw.githubusercontent.com/yuu7073/vvdouble_site/main/lucky-wheel/';
   var CSS='.vvp-wheel,.vvp-wheel *{box-sizing:border-box}'+
 '.vvp-wheel{--t:url('+B+'text.webp);--u:min(.23vw,.142vh,1.08px);position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;background:rgba(20,8,8,.66);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#fff;line-height:1.5;letter-spacing:0}'+
 '.vvp-wheel.vvp-wheel-open{display:flex}'+
@@ -91,3 +92,4 @@
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&root.className.indexOf('open')>0)close();});
   document.body.appendChild(root);document.body.appendChild(tab);idle();open();
 })();
+</script>
